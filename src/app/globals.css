@@ -127,3 +127,13 @@ html {
 .animate-expand {
   animation: expandIn 0.4s ease-out;
 }
+
+/* Page loader: fade in after a short delay so fast navigations don't flash a spinner */
+@keyframes loaderFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-loader-in {
+  animation: loaderFadeIn 0.2s ease-out 0.15s both;
+}

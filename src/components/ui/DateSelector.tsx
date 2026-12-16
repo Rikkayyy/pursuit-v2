@@ -1,29 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
+import { dateToStr } from "@/lib/calendar";
 
 export default function DateSelector({
   currentDate,
   today,
   onOpenCalendar,
+  onSelectDate,
 }: {
   currentDate: string;
   today: string;
   onOpenCalendar: () => void;
+  onSelectDate: (date: string) => void;
 }) {
-  const router = useRouter();
 
   const goToDate = (offset: number) => {
     const date = new Date(currentDate + "T12:00:00");
     date.setDate(date.getDate() + offset);
-    const newDate = date.toISOString().split("T")[0];
-    router.push(`/?date=${newDate}`);
+    onSelectDate(dateToStr(date));   // see note below
   };
 
-  const goToToday = () => {
-    router.push("/");
-  };
+  const goToToday = () => onSelectDate(today);
 
   const isToday = currentDate === today;
   const isFuture = currentDate > today;

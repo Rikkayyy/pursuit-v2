@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { Icon } from "@iconify/react";
 import DailyTaskList from "@/components/features/daily/DailyTaskList";
 import CalendarModal from "@/components/features/daily/calendar/CalendarModal";
 import { isTaskDueOn } from "@/lib/calendar";
 import DateSelector from "@/components/ui/DateSelector";
 import { DailyTask } from "./TaskItem";
+import { useRouter } from "next/navigation";
+import PageLoader from "@/components/ui/PageLoader";
 
 type AnytimeTaskType = {
   task: {
@@ -49,6 +51,15 @@ export default function DailyViewClient({
   goalStats: Record<string, { rate: number }>;
   dailyActivity: DailyActivity[];
 }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const goToDate = (date: string) => {
+    startTransition(() => {
+      router.push(date === today ? "/" : `/?date=${date}`);
+    });
+  };
+
   const [completionOverrides, setCompletionOverrides] = useState<Record<string, boolean>>({});
   const [showCalendar, setShowCalendar] = useState(false);
 
@@ -169,6 +180,7 @@ export default function DailyViewClient({
           currentDate={selectedDate}
           today={today}
           onOpenCalendar={() => setShowCalendar(true)}
+          onSelectDate={goToDate}
         />
       </div>
 
@@ -177,102 +189,110 @@ export default function DailyViewClient({
         onClose={() => setShowCalendar(false)}
         selectedDate={selectedDate}
         today={today}
+        onSelectDate={goToDate}
       />
 
-      {/* 7-Day Activity */}
-      {totalCount > 0 && (
-        <section className="px-6 mb-8">
-          <div className="bg-card rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.08)]">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Past 7 Days
-              </h3>
-              <span className="text-xs font-bold text-primary px-2 py-0.5 bg-primary/10 rounded-full">
-                {hitRate}% hit rate
-              </span>
-            </div>
-            <div className="flex justify-between items-end gap-2 h-16 pt-2">
-              {dailyActivity.map((day) => {
-                const ratio = day.total > 0 ? day.count / day.total : 0;
-                const dayLabel = new Date(day.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).charAt(0);
-                const isCurrentDay = day.date === selectedDate;
-                const heightPx = day.isFuture ? 4 : ratio === 0 ? 10 : Math.max(16, Math.round(ratio * 48));
-                return (
-                  <div key={day.date} className="flex-1 min-w-0 group flex flex-col items-center">
-                    <div className="h-14 flex items-end w-full justify-center">
-                      {/* Fluid width (capped at 44px) so all 7 bars fit on narrow phones */}
-                      <div
-                        className="w-full max-w-11 rounded-full transition-all duration-300 group-hover:scale-110"
-                        style={{
-                          height: `${heightPx}px`,
-                          backgroundColor: day.isFuture
-                            ? "#e5e7eb"
-                            : ratio === 0
-                            ? "#d1d5db"
-                            : "#ff0055",
-                          opacity: day.isFuture ? 0.3 : ratio === 0 ? 1 : 0.3 + ratio * 0.7,
-                        }}
-                      />
-                    </div>
-                    <span
-                      className="text-[10px] font-bold mt-1.5"
-                      style={{
-                        color: isCurrentDay ? "#ff0055" : "#9ca3af",
-                        textDecoration: isCurrentDay ? "underline" : "none",
-                        textUnderlineOffset: "3px",
-                      }}
-                    >
-                      {dayLabel}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Motivational Nudge */}
-      {totalCount > 0 && completedCount < totalCount && totalCount - completedCount <= 2 && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-full max-w-xs text-center z-40">
-          <div className="bg-foreground text-background px-4 py-2 rounded-full shadow-xl text-xs font-bold animate-bounce flex items-center justify-center gap-2">
-            <Icon icon="fluent-emoji:sparkles" className="text-base" />
-            {totalCount - completedCount === 1 ? "One more" : "Two more"} for a &quot;Full Day&quot;!
-          </div>
-        </div>
-      )}
-
-      {totalCount > 0 && completedCount === totalCount && (
-        <div className="px-6 mb-6">
-          <div className="bg-chart-3/10 border border-chart-3/20 text-chart-3 p-3 rounded-2xl text-center text-sm font-bold">
-            🎉 Full Day! You completed everything.
-          </div>
-        </div>
-      )}
-
-      {/* Task List */}
-      <main className="px-6 space-y-8">
-        {todaysTasks.length === 0 && anytimeTasks.length === 0 ? (
-          <div className="mt-12 text-center">
-            <p className="text-muted-foreground">No tasks scheduled for today.</p>
-            <a
-              href="/goals/new"
-              className="mt-2 inline-block text-sm font-bold text-primary hover:underline"
-            >
-              Create a goal to get started
-            </a>
-          </div>
+      {isPending ? (
+        <PageLoader />
         ) : (
-          <DailyTaskList
-            tasks={todaysTasks}
-            anytimeTasks={anytimeTasks}
-            today={selectedDate}
-            actualToday={today}
-            goalStats={goalStats}
-            onTaskToggle={onTaskToggle}
-          />
+          <>
+             {/* 7-Day Activity */}
+              {totalCount > 0 && (
+                <section className="px-6 mb-8">
+                  <div className="bg-card rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.08)]">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                        Past 7 Days
+                      </h3>
+                      <span className="text-xs font-bold text-primary px-2 py-0.5 bg-primary/10 rounded-full">
+                        {hitRate}% hit rate
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-end gap-2 h-16 pt-2">
+                      {dailyActivity.map((day) => {
+                        const ratio = day.total > 0 ? day.count / day.total : 0;
+                        const dayLabel = new Date(day.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).charAt(0);
+                        const isCurrentDay = day.date === selectedDate;
+                        const heightPx = day.isFuture ? 4 : ratio === 0 ? 10 : Math.max(16, Math.round(ratio * 48));
+                        return (
+                          <div key={day.date} className="flex-1 min-w-0 group flex flex-col items-center">
+                            <div className="h-14 flex items-end w-full justify-center">
+                              {/* Fluid width (capped at 44px) so all 7 bars fit on narrow phones */}
+                              <div
+                                className="w-full max-w-11 rounded-full transition-all duration-300 group-hover:scale-110"
+                                style={{
+                                  height: `${heightPx}px`,
+                                  backgroundColor: day.isFuture
+                                    ? "#e5e7eb"
+                                    : ratio === 0
+                                    ? "#d1d5db"
+                                    : "#ff0055",
+                                  opacity: day.isFuture ? 0.3 : ratio === 0 ? 1 : 0.3 + ratio * 0.7,
+                                }}
+                              />
+                            </div>
+                            <span
+                              className="text-[10px] font-bold mt-1.5"
+                              style={{
+                                color: isCurrentDay ? "#ff0055" : "#9ca3af",
+                                textDecoration: isCurrentDay ? "underline" : "none",
+                                textUnderlineOffset: "3px",
+                              }}
+                            >
+                              {dayLabel}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* Motivational Nudge */}
+              {totalCount > 0 && completedCount < totalCount && totalCount - completedCount <= 2 && (
+                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-full max-w-xs text-center z-40">
+                  <div className="bg-foreground text-background px-4 py-2 rounded-full shadow-xl text-xs font-bold animate-bounce flex items-center justify-center gap-2">
+                    <Icon icon="fluent-emoji:sparkles" className="text-base" />
+                    {totalCount - completedCount === 1 ? "One more" : "Two more"} for a &quot;Full Day&quot;!
+                  </div>
+                </div>
+              )}
+
+              {totalCount > 0 && completedCount === totalCount && (
+                <div className="px-6 mb-6">
+                  <div className="bg-chart-3/10 border border-chart-3/20 text-chart-3 p-3 rounded-2xl text-center text-sm font-bold">
+                    🎉 Full Day! You completed everything.
+                  </div>
+                </div>
+              )}
+
+              {/* Task List */}
+              <main className="px-6 space-y-8">
+                {todaysTasks.length === 0 && anytimeTasks.length === 0 ? (
+                  <div className="mt-12 text-center">
+                    <p className="text-muted-foreground">No tasks scheduled for today.</p>
+                    <a
+                      href="/goals/new"
+                      className="mt-2 inline-block text-sm font-bold text-primary hover:underline"
+                    >
+                      Create a goal to get started
+                    </a>
+                  </div>
+                ) : (
+                  <DailyTaskList
+                    tasks={todaysTasks}
+                    anytimeTasks={anytimeTasks}
+                    today={selectedDate}
+                    actualToday={today}
+                    goalStats={goalStats}
+                    onTaskToggle={onTaskToggle}
+                  />
+                )}
+              </main>
+          </>
         )}
-      </main>
+     
     </>
   );
 }
