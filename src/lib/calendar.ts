@@ -27,7 +27,7 @@ export function toDateStr(year: number, month: number, day: number) {
   return `${year}-${pad(month + 1)}-${pad(day)}`;
 }
 
-function dateToStr(d: Date) {
+export function dateToStr(d: Date) {
   return toDateStr(d.getFullYear(), d.getMonth(), d.getDate());
 }
 

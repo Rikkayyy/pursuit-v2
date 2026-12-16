@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { useCalendarData } from "@/hooks/useCalendarData";
 import CalendarHeader from "./CalendarHeader";
 import MonthNav from "./MonthNav";
@@ -12,13 +11,14 @@ export default function CalendarModal({
   onClose,
   selectedDate,
   today,
+  onSelectDate, 
 }: {
   open: boolean;
   onClose: () => void;
   selectedDate: string;
   today: string;
+  onSelectDate: (date: string) => void;
 }) {
-  const router = useRouter();
   const [viewYear, setViewYear] = useState(() => Number(selectedDate.slice(0, 4)));
   const [viewMonth, setViewMonth] = useState(() => Number(selectedDate.slice(5, 7)) - 1);
   const { loading, days, streaks } = useCalendarData(open, viewYear, viewMonth, today);
@@ -55,7 +55,7 @@ export default function CalendarModal({
 
   const selectDay = (dateStr: string) => {
     if (dateStr > today) return;
-    if (dateStr !== selectedDate) router.push(`/?date=${dateStr}`);
+    if (dateStr !== selectedDate) onSelectDate(dateStr);
     onClose();
   };
 
